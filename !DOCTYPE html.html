@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispatch Tracker & Viewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .main-header { background: linear-gradient(90deg, #4F46E5 0%, #818CF8 100%); }
+        /* Style for sortable table headers */
+        th[data-key] { cursor: pointer; user-select: none; }
+        th[data-key]:hover { background-color: #E5E7EB; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div id="app" class="min-h-screen">
+        <header class="main-header shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-20 md:h-16 flex-wrap">
+                    <div class="flex items-center space-x-4">
+                        <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                        <h1 class="text-2xl font-bold text-white">Dispatch Tracker</h1>
+                    </div>
+                    <div class="flex items-center space-x-2 mt-2 md:mt-0">
+                         <button id="add-dispatch-btn" class="flex items-center bg-white/20 text-white hover:bg-white/30 px-3 py-2 rounded-md font-semibold shadow-sm transition-colors"><svg class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>Add</button>
+                         <button id="import-csv-btn" class="flex items-center bg-blue-500 text-white hover:bg-blue-600 px-3 py-2 rounded-md font-semibold shadow-sm transition-colors"><svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>Import</button>
+                         <input type="file" id="csv-file-input" class="hidden" accept=".csv">
+                         <button id="export-csv-btn" class="flex items-center bg-green-500 text-white hover:bg-green-600 px-3 py-2 rounded-md font-semibold shadow-sm transition-colors"><svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>Export</button>
+                         <img class="h-10 w-10 rounded-full ml-4" src="https://placehold.co/100x100/E2E8F0/4A5568?text=U" alt="User profile">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between"><div><p class="text-sm font-medium text-gray-500">Total Dispatches</p><p id="total-dispatches" class="text-3xl font-bold text-gray-800">0</p></div><div class="bg-indigo-100 text-indigo-600 p-3 rounded-full"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></div></div>
+                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between"><div><p class="text-sm font-medium text-gray-500">Total Amount</p><p id="total-amount" class="text-3xl font-bold text-gray-800">$0.00</p></div><div class="bg-purple-100 text-purple-600 p-3 rounded-full"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01"></path></svg></div></div>
+                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between"><div><p class="text-sm font-medium text-gray-500">In Progress</p><p id="in-progress" class="text-3xl font-bold text-gray-800">0</p></div><div class="bg-blue-100 text-blue-600 p-3 rounded-full"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10l2 2h8a1 1 0 001-1zM3 11h10" /></svg></div></div>
+                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between"><div><p class="text-sm font-medium text-gray-500">Delivered</p><p id="delivered" class="text-3xl font-bold text-gray-800">0</p></div><div class="bg-green-100 text-green-600 p-3 rounded-full"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div></div>
+                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between"><div><p class="text-sm font-medium text-gray-500">Cancelled</p><p id="cancelled-items" class="text-3xl font-bold text-gray-800">0</p></div><div class="bg-red-100 text-red-600 p-3 rounded-full"><svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div></div>
+            </div>
+
+            <div class="mt-8 bg-white rounded-lg shadow-sm overflow-hidden">
+                <div class="p-4 flex flex-col md:flex-row items-center justify-between space-y-3 md:space-y-0 border-b">
+                    <div class="relative w-full md:w-1/3">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3"><svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" /></svg></span>
+                        <input id="search-input" type="text" placeholder="Search dispatches..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="flex items-center space-x-4 w-full md:w-auto">
+                        <select id="status-filter" class="border border-gray-300 rounded-md py-2 pl-3 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option>All Status</option><option>Pending</option><option>In Progress</option><option>Delivered</option><option>Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-500">
+                        <thead id="table-head" class="text-xs text-gray-700 uppercase bg-gray-100">
+                            </thead>
+                        <tbody id="table-body">
+                            <tr><td colspan="13" class="text-center p-8 text-gray-500">Loading dispatches...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                 <div class="p-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        <label for="items-per-page-select" class="text-sm text-gray-600">Rows:</label>
+                        <select id="items-per-page-select" class="border border-gray-300 rounded-md shadow-sm py-1 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                    <div id="pagination-info" class="text-sm text-gray-700">
+                        </div>
+                    <div class="inline-flex rounded-md shadow-sm -space-x-px">
+                         <button id="prev-button" class="relative inline-flex items-center px-3 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50">Prev</button>
+                         <button id="next-button" class="relative inline-flex items-center px-3 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50">Next</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="dispatch-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4"><div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-full overflow-y-auto"><div class="p-6 border-b flex justify-between items-center"><h2 id="modal-title" class="text-xl font-bold text-gray-800">Add New Dispatch</h2><button id="close-modal-btn" class="text-gray-400 hover:text-gray-600"><svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button></div><form id="dispatch-form" class="p-6"><input type="hidden" id="dispatch-id"><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div><label for="invoiceNo" class="block text-sm font-medium text-gray-700">Invoice No</label><input type="text" id="invoiceNo" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="name" class="block text-sm font-medium text-gray-700">Name</label><input type="text" id="name" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="amount" class="block text-sm font-medium text-gray-700">Amount</label><input type="number" step="0.01" id="amount" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="dispatchDate" class="block text-sm font-medium text-gray-700">Dispatch Date</label><input type="date" id="dispatchDate" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="status" class="block text-sm font-medium text-gray-700">Status</label><select id="status" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"><option>Pending</option><option>In Progress</option><option>Delivered</option><option>Cancelled</option></select></div><div><label for="receiving" class="block text-sm font-medium text-gray-700">Receiving Party</label><input type="text" id="receiving" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="sheetNo" class="block text-sm font-medium text-gray-700">Sheet No</label><input type="text" id="sheetNo" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="location" class="block text-sm font-medium text-gray-700">Location</label><input type="text" id="location" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="vehicleNo" class="block text-sm font-medium text-gray-700">Vehicle No</label><input type="text" id="vehicleNo" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="route" class="block text-sm font-medium text-gray-700">Route</label><input type="text" id="route" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="type" class="block text-sm font-medium text-gray-700">Type</label><input type="text" id="type" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div class="md:col-span-2"><label for="remarks" class="block text-sm font-medium text-gray-700">Remarks</label><textarea id="remarks" rows="3" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></textarea></div></div><div class="pt-6 border-t mt-6 flex justify-end"><button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-md font-semibold shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Save Dispatch</button></div></form></div></div>
+    
+    <div id="custom-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4"><div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6"><h3 id="custom-modal-title" class="text-lg font-bold text-gray-800">Confirmation</h3><p id="custom-modal-message" class="mt-2 text-sm text-gray-600">Are you sure?</p><div id="custom-modal-actions" class="mt-6 flex justify-end space-x-4"><button id="custom-modal-cancel-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button><button id="custom-modal-confirm-btn" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Confirm</button></div></div></div>
+
+    <script type="module">
+        // --- Configuration ---
+        // IMPORTANT: Use the Google Apps Script URL from your WRITING/EDITING application (`DIS.HTML`).
+        // This script must be deployed to handle GET requests (to fetch all data) and POST requests
+        // (to handle adding, updating, deleting, and importing data).
+        const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyRk0-BYDOT-Y-VB6Ji1VoyjLYuozqYnRy-hecphL_jeqeLc_WiRON67RYRNnPivqVj/exec';
+
+        // --- Column Definitions for the table ---
+        // These keys must match the property names in your data objects.
+        const columns = [
+            { key: 'invoiceNo', title: 'Invoice No' }, { key: 'name', title: 'Name' }, 
+            { key: 'amount', title: 'Amount' }, { key: 'dispatchDate', title: 'Dispatch Date' }, 
+            { key: 'status', title: 'Status' }, { key: 'receiving', title: 'Receiving' }, 
+            { key: 'sheetNo', title: 'Sheet No' }, { key: 'remarks', title: 'Remarks' }, 
+            { key: 'location', title: 'Location' }, { key: 'vehicleNo', title: 'Vehicle No' }, 
+            { key: 'route', title: 'Route' }, { key: 'type', title: 'Type' },
+            { key: 'actions', title: 'Actions', sortable: false }, // Actions column is not sortable
+        ];
+        
+        // --- App State ---
+        let originalData = []; // The master list of all dispatches fetched from the source
+        let onConfirmCallback = null;
+        let searchTerm = '';
+        let statusFilter = 'All Status';
+        let sortConfig = { key: 'dispatchDate', direction: 'descending' }; // Default sort
+        let currentPage = 1;
+        let itemsPerPage = 10;
+
+        // --- DOM Elements ---
+        const tableHead = document.getElementById('table-head');
+        const tableBody = document.getElementById('table-body');
+        const searchInput = document.getElementById('search-input');
+        const statusFilterSelect = document.getElementById('status-filter');
+        const itemsPerPageSelect = document.getElementById('items-per-page-select');
+        const paginationInfo = document.getElementById('pagination-info');
+        const prevButton = document.getElementById('prev-button');
+        const nextButton = document.getElementById('next-button');
+
+        // --- Helper Functions ---
+        const getStatusClass = (status) => {
+            switch (status) {
+                case 'Delivered': return 'bg-green-100 text-green-800';
+                case 'In Progress': return 'bg-blue-100 text-blue-800';
+                case 'Pending': return 'bg-yellow-100 text-yellow-800';
+                case 'Cancelled': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        };
+
+        const getSortIcon = (columnKey) => {
+            if (sortConfig.key !== columnKey) return '↕';
+            return sortConfig.direction === 'ascending' ? '↑' : '↓';
+        };
+
+        // --- Data Fetching and Saving ---
+        async function fetchDispatches() {
+            setLoadingState(true);
+            try {
+                const response = await fetch(GOOGLE_APPS_SCRIPT_URL);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                originalData = data.map((d, index) => ({ ...d, tempId: d.id || `temp_${index}` }));
+                render();
+            } catch (error) {
+                console.error("Error fetching dispatches:", error);
+                showModal('Data Error', 'Could not load dispatch data. Please check your Google Apps Script URL and ensure it is deployed correctly.', null, false);
+                tableBody.innerHTML = `<tr><td colspan="${columns.length}" class="text-center p-8 text-red-500">Error loading data.</td></tr>`;
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        async function saveDispatch(dispatchData) {
+            setLoadingState(true);
+            try {
+                // Using 'no-cors' mode means we won't get a response back from the server.
+                // This is a common requirement when posting to Google Apps Script from a browser.
+                await fetch(GOOGLE_APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dispatchData)
+                });
+                showModal('Success', 'Your data has been submitted. The view will refresh shortly.', null, false);
+                // We can't await the result with 'no-cors', so we optimistically refetch after a delay.
+                setTimeout(fetchDispatches, 2000); 
+            } catch (error) {
+                console.error('Error saving dispatch:', error);
+                showModal('Save Error', 'Could not save the dispatch. Check the console for details.', null, false);
+                setLoadingState(false);
+            }
+        }
+
+        async function deleteDispatch(dispatchId) {
+            setLoadingState(true);
+            try {
+                await fetch(GOOGLE_APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete', id: dispatchId })
+                });
+                showModal('Success', 'Dispatch deleted. The view will refresh shortly.', null, false);
+                setTimeout(fetchDispatches, 2000);
+            } catch (error) {
+                console.error('Error deleting dispatch:', error);
+                showModal('Delete Error', 'Could not delete the dispatch.', null, false);
+                setLoadingState(false);
+            }
+        }
+
+        // --- Core Rendering Function ---
+        function render() {
+            // 1. Filter data
+            let processedData = [...originalData].filter(item => {
+                const matchesStatus = statusFilter === 'All Status' || item.status === statusFilter;
+                const matchesSearch = !searchTerm || Object.values(item).some(val => 
+                    String(val).toLowerCase().includes(searchTerm.toLowerCase())
+                );
+                return matchesStatus && matchesSearch;
+            });
+
+            // 2. Sort data
+            if (sortConfig.key) {
+                processedData.sort((a, b) => {
+                    const valA = a[sortConfig.key] || '';
+                    const valB = b[sortConfig.key] || '';
+                    if (valA < valB) return sortConfig.direction === 'ascending' ? -1 : 1;
+                    if (valA > valB) return sortConfig.direction === 'ascending' ? 1 : -1;
+                    return 0;
+                });
+            }
+
+            // 3. Paginate data
+            const totalPages = Math.ceil(processedData.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedData = processedData.slice(startIndex, startIndex + itemsPerPage);
+
+            // 4. Render table headers
+            tableHead.innerHTML = `<tr>${columns.map(col => `
+                <th data-key="${col.key}" scope="col" class="p-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <div class="flex items-center">
+                        ${col.title}
+                        ${col.sortable !== false ? `<span class="ml-2">${getSortIcon(col.key)}</span>` : ''}
+                    </div>
+                </th>`).join('')}</tr>`;
+
+            // 5. Render table body
+            if (paginatedData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="${columns.length}" class="text-center p-8 text-gray-500">No dispatches found for the current filters.</td></tr>`;
+            } else {
+                tableBody.innerHTML = paginatedData.map(d => `
+                    <tr class="bg-white border-b hover:bg-gray-50">
+                        ${columns.map(col => {
+                            let content = '';
+                            if (col.key === 'status') {
+                                content = `<span class="px-2 py-1 text-xs font-medium rounded-full ${getStatusClass(d.status)}">${d.status || 'N/A'}</span>`;
+                            } else if (col.key === 'amount') {
+                                content = `$${parseFloat(d.amount || 0).toFixed(2)}`;
+                            } else if (col.key === 'actions') {
+                                content = `
+                                    <div class="flex items-center space-x-3">
+                                        <button class="edit-btn" data-id="${d.id}" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-500 hover:text-blue-700" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>
+                                        <button class="delete-btn" data-id="${d.id}" title="Delete"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500 hover:text-red-700" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg></button>
+                                    </div>`;
+                            } else {
+                                content = d[col.key] || 'N/A';
+                            }
+                            return `<td class="p-3 text-sm text-gray-700">${content}</td>`;
+                        }).join('')}
+                    </tr>
+                `).join('');
+            }
+
+            // 6. Update pagination info and buttons
+            const startItem = processedData.length > 0 ? startIndex + 1 : 0;
+            const endItem = Math.min(startIndex + itemsPerPage, processedData.length);
+            paginationInfo.innerHTML = `Showing <span class="font-medium">${startItem}</span> to <span class="font-medium">${endItem}</span> of <span class="font-medium">${processedData.length}</span> results`;
+            
+            prevButton.disabled = currentPage === 1;
+            nextButton.disabled = currentPage >= totalPages;
+
+            // 7. Update Stats
+            updateStats(originalData);
+        }
+
+        // MODIFICATION: Updated stats function to calculate and display total amount
+        function updateStats(data) {
+            document.getElementById('total-dispatches').textContent = data.length;
+            
+            const totalAmount = data.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
+            // Format to add commas for thousands and keep two decimal places
+            document.getElementById('total-amount').textContent = `$${totalAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+            document.getElementById('in-progress').textContent = data.filter(d => d.status === 'In Progress').length;
+            document.getElementById('delivered').textContent = data.filter(d => d.status === 'Delivered').length;
+            document.getElementById('cancelled-items').textContent = data.filter(d => d.status === 'Cancelled').length;
+        }
+
+        function setLoadingState(isLoading) {
+             const loadingHtml = `<tr><td colspan="${columns.length}" class="text-center p-8 text-gray-500">Loading dispatches...</td></tr>`;
+             if (isLoading) {
+                tableBody.innerHTML = loadingHtml;
+             }
+        }
+        
+        // --- Feature Functions (Import, Export, Modal) ---
+        function exportToCSV() {
+            if (originalData.length === 0) {
+                showModal('Export Failed', 'There is no data to export.', null, false);
+                return;
+            }
+            const dataToExport = originalData.map(({ tempId, ...rest }) => rest);
+            const csv = Papa.unparse(dataToExport);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "dispatches.csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function handleCsvImport(file) {
+            if (!file) return;
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: (results) => {
+                   const dataToImport = {
+                       action: 'import',
+                       payload: results.data
+                   };
+                   saveDispatch(dataToImport);
+                   showModal('Importing Data', `${results.data.length} records are being imported. The view will refresh shortly.`, null, false);
+                },
+                error: (error) => showModal('Parsing Error', 'Could not parse the CSV file. Please ensure it is correctly formatted.', null, false)
+            });
+        }
+        
+        function showModal(title, message, onConfirm, showCancel = true) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('custom-modal-title').textContent = title;
+            document.getElementById('custom-modal-message').textContent = message;
+            const confirmBtn = document.getElementById('custom-modal-confirm-btn');
+            const cancelBtn = document.getElementById('custom-modal-cancel-btn');
+            cancelBtn.style.display = showCancel ? 'inline-flex' : 'none';
+            confirmBtn.textContent = showCancel ? 'Confirm' : 'OK';
+            onConfirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+        }
+
+        // --- Event Handlers ---
+        function requestSort(key) {
+            const column = columns.find(c => c.key === key);
+            if (column.sortable === false) return; // Don't sort non-sortable columns
+
+            const direction = (sortConfig.key === key && sortConfig.direction === 'descending') ? 'ascending' : 'descending';
+            sortConfig = { key, direction };
+            currentPage = 1;
+            render();
+        }
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDispatches(); // Initial data fetch
+
+            // Button and Modal Listeners
+            document.getElementById('add-dispatch-btn').addEventListener('click', () => {
+                document.getElementById('dispatch-form').reset();
+                document.getElementById('modal-title').textContent = 'Add New Dispatch';
+                document.getElementById('dispatch-id').value = '';
+                document.getElementById('dispatch-modal').classList.remove('hidden');
+            });
+            document.getElementById('close-modal-btn').addEventListener('click', () => document.getElementById('dispatch-modal').classList.add('hidden'));
+            document.getElementById('import-csv-btn').addEventListener('click', () => document.getElementById('csv-file-input').click());
+            document.getElementById('csv-file-input').addEventListener('change', (e) => handleCsvImport(e.target.files[0]));
+            document.getElementById('export-csv-btn').addEventListener('click', exportToCSV);
+            
+            // Form submission for Add/Edit
+            document.getElementById('dispatch-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const dispatchId = document.getElementById('dispatch-id').value;
+                const dispatchData = {
+                    action: dispatchId ? 'update' : 'add',
+                    id: dispatchId,
+                    payload: {
+                        invoiceNo: document.getElementById('invoiceNo').value, name: document.getElementById('name').value, amount: document.getElementById('amount').value, dispatchDate: document.getElementById('dispatchDate').value, status: document.getElementById('status').value, receiving: document.getElementById('receiving').value, sheetNo: document.getElementById('sheetNo').value, remarks: document.getElementById('remarks').value, location: document.getElementById('location').value, vehicleNo: document.getElementById('vehicleNo').value, route: document.getElementById('route').value, type: document.getElementById('type').value,
+                    }
+                };
+                saveDispatch(dispatchData);
+                document.getElementById('dispatch-modal').classList.add('hidden');
+            });
+
+            // Table interaction (Edit/Delete) and Sorting
+            tableBody.addEventListener('click', (e) => {
+                const deleteBtn = e.target.closest('.delete-btn');
+                const editBtn = e.target.closest('.edit-btn');
+                if (deleteBtn) {
+                    const docId = deleteBtn.dataset.id;
+                    showModal('Delete Dispatch?', 'Are you sure? This action cannot be undone.', () => deleteDispatch(docId));
+                }
+                if (editBtn) {
+                    const docId = editBtn.dataset.id;
+                    const dispatchToEdit = originalData.find(d => d.id === docId);
+                    if (dispatchToEdit) {
+                        document.getElementById('modal-title').textContent = 'Edit Dispatch';
+                        Object.keys(dispatchToEdit).forEach(key => {
+                            const input = document.getElementById(key);
+                            if(input) input.value = dispatchToEdit[key];
+                        });
+                        document.getElementById('dispatch-id').value = dispatchToEdit.id;
+                        document.getElementById('dispatch-modal').classList.remove('hidden');
+                    }
+                }
+            });
+            tableHead.addEventListener('click', (e) => {
+                const header = e.target.closest('th[data-key]');
+                if (header) requestSort(header.dataset.key);
+            });
+
+            // Filtering and Pagination Listeners
+            searchInput.addEventListener('input', (e) => { searchTerm = e.target.value; currentPage = 1; render(); });
+            statusFilterSelect.addEventListener('change', (e) => { statusFilter = e.target.value; currentPage = 1; render(); });
+            itemsPerPageSelect.addEventListener('change', (e) => { itemsPerPage = Number(e.target.value); currentPage = 1; render(); });
+            prevButton.addEventListener('click', () => { if (currentPage > 1) { currentPage--; render(); } });
+            nextButton.addEventListener('click', () => {
+                const totalPages = Math.ceil(originalData.length / itemsPerPage);
+                if (currentPage < totalPages) { currentPage++; render(); }
+            });
+
+            // Confirmation Modal Listeners
+            document.getElementById('custom-modal-confirm-btn').addEventListener('click', () => {
+                if (onConfirmCallback) onConfirmCallback();
+                document.getElementById('custom-modal').classList.add('hidden');
+            });
+            document.getElementById('custom-modal-cancel-btn').addEventListener('click', () => {
+                document.getElementById('custom-modal').classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
