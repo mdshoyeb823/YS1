@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            color: #2d3436;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            text-align: center;
+            font-size: 2.5rem;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card p {
+            color: #636e72;
+            font-size: 0.9rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #dfe6e9;
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #636e72;
+            transition: all 0.3s;
+            border-radius: 5px;
+        }
+
+        .tab:hover {
+            background: #dfe6e9;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .content-section {
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .form-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #2d3436;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #dfe6e9;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .data-table {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #dfe6e9;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2d3436;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-lead {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+
+        .status-customer {
+            background: #55efc4;
+            color: #00b894;
+        }
+
+        .status-prospect {
+            background: #74b9ff;
+            color: #0984e3;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            table {
+                font-size: 0.85rem;
+            }
+            
+            th, td {
+                padding: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🚀 CRM System</h1>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Dashboard Stats -->
+        <div class="dashboard" id="dashboardStats">
+            <div class="stat-card">
+                <h3 id="totalCustomers">0</h3>
+                <p>Total Customers</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalDeals">0</h3>
+                <p>Total Deals</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalValue">$0</h3>
+                <p>Total Pipeline Value</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="closedDeals">0</h3>
+                <p>Closed Deals</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showSection('customers')">Customers</button>
+            <button class="tab" onclick="showSection('deals')">Deals</button>
+            <button class="tab" onclick="showSection('interactions')">Interactions</button>
+        </div>
+
+        <!-- Customers Section -->
+        <div id="customers" class="content-section active">
+            <div class="form-card">
+                <h2>Add New Customer</h2>
+                <form id="customerForm" onsubmit="addCustomer(event)">
+                    <div class="form-group">
+                        <label for="customerName">Name *</label>
+                        <input type="text" id="customerName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="customerEmail">Email *</label>
+                        <input type="email" id="customerEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="customerPhone">Phone</label>
+                        <input type="tel" id="customerPhone">
+                    </div>
+                    <div class="form-group">
+                        <label for="customerCompany">Company</label>
+                        <input type="text" id="customerCompany">
+                    </div>
+                    <div class="form-group">
+                        <label for="customerStatus">Status</label>
+                        <select id="customerStatus">
+                            <option value="lead">Lead</option>
+                            <option value="prospect">Prospect</option>
+                            <option value="customer">Customer</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Add Customer</button>
+                </form>
+            </div>
+
+            <div class="data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Company</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Deals Section -->
+        <div id="deals" class="content-section">
+            <div class="form-card">
+                <h2>Add New Deal</h2>
+                <form id="dealForm" onsubmit="addDeal(event)">
+                    <div class="form-group">
+                        <label for="dealTitle">Deal Title *</label>
+                        <input type="text" id="dealTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dealCustomer">Customer</label>
+                        <input type="text" id="dealCustomer">
+                    </div>
+                    <div class="form-group">
+                        <label for="dealValue">Value ($) *</label>
+                        <input type="number" id="dealValue" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dealStage">Stage</label>
+                        <select id="dealStage">
+                            <option value="prospecting">Prospecting</option>
+                            <option value="qualification">Qualification</option>
+                            <option value="proposal">Proposal</option>
+                            <option value="negotiation">Negotiation</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Add Deal</button>
+                </form>
+            </div>
+
+            <div class="data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Customer</th>
+                            <th>Value</th>
+                            <th>Stage</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dealsTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Interactions Section -->
+        <div id="interactions" class="content-section">
+            <div class="form-card">
+                <h2>Add Interaction</h2>
+                <form id="interactionForm" onsubmit="addInteraction(event)">
+                    <div class="form-group">
+                        <label for="interactionCustomer">Customer</label>
+                        <input type="text" id="interactionCustomer">
+                    </div>
+                    <div class="form-group">
+                        <label for="interactionType">Type</label>
+                        <select id="interactionType">
+                            <option value="call">Call</option>
+                            <option value="email">Email</option>
+                            <option value="meeting">Meeting</option>
+                            <option value="note">Note</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="interactionDescription">Description *</label>
+                        <textarea id="interactionDescription" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn">Add Interaction</button>
+                </form>
+            </div>
+
+            <div class="data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="interactionsTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+
+        // Tab switching
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Load dashboard stats
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_URL}/dashboard`);
+                const stats = await response.json();
+                
+                document.getElementById('totalCustomers').textContent = stats.totalCustomers;
+                document.getElementById('totalDeals').textContent = stats.totalDeals;
+                document.getElementById('totalValue').textContent = `$${stats.totalValue.toLocaleString()}`;
+                document.getElementById('closedDeals').textContent = stats.dealsByStage.closed;
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Load customers
+        async function loadCustomers() {
+            try {
+                const response = await fetch(`${API_URL}/customers`);
+                const customers = await response.json();
+                
+                const tbody = document.getElementById('customersTable');
+                tbody.innerHTML = '';
+                
+                customers.forEach(customer => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${customer.name}</td>
+                        <td>${customer.email}</td>
+                        <td>${customer.phone || '-'}</td>
+                        <td>${customer.company || '-'}</td>
+                        <td><span class="status-badge status-${customer.status}">${customer.status}</span></td>
+                        <td class="actions">
+                            <button class="btn btn-small btn-danger" onclick="deleteCustomer('${customer.id}')">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        // Add customer
+        async function addCustomer(event) {
+            event.preventDefault();
+            
+            const customer = {
+                name: document.getElementById('customerName').value,
+                email: document.getElementById('customerEmail').value,
+                phone: document.getElementById('customerPhone').value,
+                company: document.getElementById('customerCompany').value,
+                status: document.getElementById('customerStatus').value
+            };
+            
+            try {
+                await fetch(`${API_URL}/customers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(customer)
+                });
+                
+                document.getElementById('customerForm').reset();
+                loadCustomers();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error adding customer:', error);
+            }
+        }
+
+        // Delete customer
+        async function deleteCustomer(id) {
+            if (!confirm('Are you sure you want to delete this customer?')) return;
+            
+            try {
+                await fetch(`${API_URL}/customers/${id}`, { method: 'DELETE' });
+                loadCustomers();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error deleting customer:', error);
+            }
+        }
+
+        // Load deals
+        async function loadDeals() {
+            try {
+                const response = await fetch(`${API_URL}/deals`);
+                const deals = await response.json();
+                
+                const tbody = document.getElementById('dealsTable');
+                tbody.innerHTML = '';
+                
+                deals.forEach(deal => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${deal.title}</td>
+                        <td>${deal.customerId || '-'}</td>
+                        <td>$${deal.value ? deal.value.toLocaleString() : '0'}</td>
+                        <td>${deal.stage}</td>
+                        <td class="actions">
+                            <button class="btn btn-small btn-danger" onclick="deleteDeal('${deal.id}')">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading deals:', error);
+            }
+        }
+
+        // Add deal
+        async function addDeal(event) {
+            event.preventDefault();
+            
+            const deal = {
+                title: document.getElementById('dealTitle').value,
+                customerId: document.getElementById('dealCustomer').value,
+                value: parseFloat(document.getElementById('dealValue').value),
+                stage: document.getElementById('dealStage').value
+            };
+            
+            try {
+                await fetch(`${API_URL}/deals`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(deal)
+                });
+                
+                document.getElementById('dealForm').reset();
+                loadDeals();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error adding deal:', error);
+            }
+        }
+
+        // Delete deal
+        async function deleteDeal(id) {
+            if (!confirm('Are you sure you want to delete this deal?')) return;
+            
+            try {
+                await fetch(`${API_URL}/deals/${id}`, { method: 'DELETE' });
+                loadDeals();
+                loadDashboard();
+            } catch (error) {
+                console.error('Error deleting deal:', error);
+            }
+        }
+
+        // Load interactions
+        async function loadInteractions() {
+            try {
+                const response = await fetch(`${API_URL}/interactions`);
+                const interactions = await response.json();
+                
+                const tbody = document.getElementById('interactionsTable');
+                tbody.innerHTML = '';
+                
+                interactions.forEach(interaction => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${interaction.customerId || '-'}</td>
+                        <td>${interaction.type}</td>
+                        <td>${interaction.description}</td>
+                        <td>${new Date(interaction.date).toLocaleDateString()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading interactions:', error);
+            }
+        }
+
+        // Add interaction
+        async function addInteraction(event) {
+            event.preventDefault();
+            
+            const interaction = {
+                customerId: document.getElementById('interactionCustomer').value,
+                type: document.getElementById('interactionType').value,
+                description: document.getElementById('interactionDescription').value
+            };
+            
+            try {
+                await fetch(`${API_URL}/interactions`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(interaction)
+                });
+                
+                document.getElementById('interactionForm').reset();
+                loadInteractions();
+            } catch (error) {
+                console.error('Error adding interaction:', error);
+            }
+        }
+
+        // Initial load
+        loadDashboard();
+        loadCustomers();
+        loadDeals();
+        loadInteractions();
+
+        // Refresh every 30 seconds
+        setInterval(() => {
+            loadDashboard();
+            loadCustomers();
+            loadDeals();
+            loadInteractions();
+        }, 30000);
+    </script>
+</body>
+</html>
